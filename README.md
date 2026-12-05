@@ -1,0 +1,99 @@
+# Spotify Radio (Star Trucker mod)
+
+A [MelonLoader](https://github.com/LavaGang/MelonLoader) mod for **Star Trucker** that adds a "Spotify" station to the truck's HiFi. Pick it and whatever the Spotify desktop app is playing comes out of the truck's radio, as if it were a real station.
+
+- Plays from the stereo in the cab, with the game's radio filter and in-cab sound, and follows the game's volume settings.
+- Song and artist scroll across the stereo's display.
+- No double audio: while the station is on, Spotify is turned down in the Windows Volume Mixer, and your volume is put back when you switch station or quit (even after a crash, on the next launch).
+- No Spotify login, no virtual audio cable, no extra software. Works with Spotify Free and Premium.
+
+## Requirements
+
+- Star Trucker (Steam, PC)
+- MelonLoader stable 0.7.x (tested with 0.7.3)
+- Windows 11
+- Spotify desktop app, open and signed in
+
+## Install
+
+1. Install MelonLoader on Star Trucker, start the game once, then close it.
+2. Download the release zip (Nexus Mods or this repo's Releases).
+3. Copy its `Mods` and `UserLibs` folders into the game folder (Steam: right-click Star Trucker > Manage > Browse local files). You should end up with:
+   ```
+   Star Trucker\Mods\SpotifyRadio.dll
+   Star Trucker\UserLibs\WinRT.Runtime.dll
+   Star Trucker\UserLibs\Microsoft.Windows.SDK.NET.dll
+   ```
+4. Start Spotify, then the game.
+
+Vortex works too: install the zip like any other mod (MelonLoader first).
+
+**Uninstall:** delete `Mods\SpotifyRadio.dll` (and the two `UserLibs` files if no other mod needs them).
+
+## Controls
+
+| In game | Spotify |
+|---|---|
+| Pick "Spotify" in the HiFi's station list | play |
+| Pick it again | next song |
+| Radio off, or another station | pause |
+| Pause menu | pause, then resume when you return (only if it was playing) |
+| Game volume settings | volume |
+
+Previous song: use Spotify itself or your keyboard's media keys.
+
+## Settings
+
+`Star Trucker\UserData\MelonPreferences.cfg`, section `[SpotifyRadio]` (created on first launch):
+
+| Setting | Default | What it does |
+|---|---|---|
+| `StationName` | `"Spotify"` | Name in the station list |
+| `CaptureApp` | `"Spotify"` | Music app to play through the radio (program name without .exe, e.g. `chrome`, `msedge`, `foobar2000`). A browser = all of that browser's sound. |
+| `PauseOnGamePause` | `true` | Pause menu pauses the music |
+| `PlaybackMode` | `"Stream"` | Try `"Filter"` if the music stutters |
+| `VerboseLog` | `false` | Detailed log for bug reports |
+
+## Privacy: what the mod does and doesn't do
+
+- **No internet or network connections.** The mod has no networking code. The station's placeholder address (`http://127.0.0.1:1/...`) points at your own PC and is never opened: the mod blocks the game's stream player from playing it.
+- **No login.** It never talks to Spotify's servers or your account.
+- **No data collected or sent.** It only:
+  - captures the sound of the chosen app (Windows per-app audio capture), on your PC;
+  - reads the song title/artist from Windows' media controls (the same info the Windows volume pop-up shows) and sends play/pause/next to the app through them;
+  - turns that app's slider in the Windows Volume Mixer down and back up;
+  - saves your settings in `MelonPreferences.cfg`, and one number (the app's volume) in `UserData\SpotifyRadio.restore-volume.txt` while the station plays, so it can be restored after a crash.
+- Logs go to MelonLoader's local log file only.
+
+The game's own internet radio stations still stream as normal; that's the game, not this mod.
+
+## Building from source
+
+The project references MelonLoader and the game's generated Il2Cpp assemblies, which are **not** in this repo. You need the game with MelonLoader installed and run once.
+
+1. Install the .NET SDK (6 or newer).
+2. If your game isn't in the default Steam folder, create `Star Trucker/LocalPaths.props`:
+   ```xml
+   <Project>
+     <PropertyGroup>
+       <GamePath>D:\Your\Path\Star Trucker</GamePath>
+     </PropertyGroup>
+   </Project>
+   ```
+3. `dotnet build -c Release` in `Star Trucker/`. The DLL is copied to the game's `Mods` folder, and the two WinRT support DLLs to `UserLibs`.
+
+## How it works (short)
+
+- `Audio/`: per-process loopback capture through WASAPI (`ActivateAudioInterfaceAsync` with process-loopback parameters), a jitter buffer and resampler, and the Volume Mixer ducking.
+- `Game/`: Harmony patches that add the station, play the captured audio through the HiFi's own AudioSource, write the song to the HiFi display, and keep the game's station selection and pause behaviour correct.
+- `Media/`: Windows media controls (song info, play/pause/next).
+
+## How it was made
+
+My design, built with help from AI (Claude), and tested in game over several rounds.
+
+## Legal
+
+Fan-made mod, not affiliated with, endorsed by or sponsored by Spotify AB or Monster And Monster. Spotify is a trademark of Spotify AB. No game files are included in this repository.
+
+Licensed under the [MIT License](LICENSE).

@@ -1,0 +1,13 @@
+# Build output
+bin/
+obj/
+*.user
+.vs/
+
+# Local machine paths (your game folder)
+LocalPaths.props
+
+# Never commit game files or generated assemblies
+*.dll
+*.pdb
+*.zip
