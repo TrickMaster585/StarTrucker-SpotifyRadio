@@ -1,5 +1,7 @@
 # Spotify Radio (Star Trucker mod)
 
+![The truck's stereo showing SPOTIFY on its display](Star%20Trucker/Images/2380050_6.jpg)
+
 A [MelonLoader](https://github.com/LavaGang/MelonLoader) mod for **Star Trucker** that adds a "Spotify" station to the truck's HiFi. Pick it and whatever the Spotify desktop app is playing comes out of the truck's radio, as if it were a real station.
 
 **Nexus Mods page:** https://www.nexusmods.com/startrucker/mods/23
@@ -10,6 +12,12 @@ A [MelonLoader](https://github.com/LavaGang/MelonLoader) mod for **Star Trucker*
 - Song and artist scroll across the stereo's display.
 - No double audio: while the station is on, Spotify is turned down in the Windows Volume Mixer, and your volume is put back when you switch station or quit (even after a crash, on the next launch).
 - No Spotify login, no virtual audio cable, no extra software. Works with Spotify Free and Premium.
+
+## Screenshots
+
+| Song and artist scroll across the stereo | | "Spotify" in the game's station list |
+|---|---|---|
+| ![Stereo display showing the artist name](Star%20Trucker/Images/2380050_7.jpg) | ![Stereo display showing the song title](Star%20Trucker/Images/2380050_8.jpg) | ![Radio station list with the Spotify station at the bottom](Star%20Trucker/Images/2380050_9.jpg) |
 
 ## Requirements
 
