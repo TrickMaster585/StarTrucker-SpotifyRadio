@@ -3,8 +3,8 @@
   <Import Project="LocalPaths.props" Condition="Exists('LocalPaths.props')" />
 
   <PropertyGroup>
-    <!-- net6.0 (what MelonLoader 0.7 hosts) + Windows 10 SDK projection for the media-controls API. -->
-    <TargetFramework>net6.0-windows10.0.19041.0</TargetFramework>
+    <!-- net6.0 = what MelonLoader 0.7 hosts. Windows media controls are called directly (no C#/WinRT DLLs). -->
+    <TargetFramework>net6.0</TargetFramework>
     <AssemblyName>SpotifyRadio</AssemblyName>
     <RootNamespace>SpotifyRadio</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -15,7 +15,7 @@
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
     <NoWarn>$(NoWarn);NETSDK1138;CS1591</NoWarn>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <Product>Spotify Radio</Product>
     <AssemblyTitle>Spotify Radio (Star Trucker MelonLoader mod)</AssemblyTitle>
     <Description>Plays Spotify (or another music app) through Star Trucker's in-cab radio.</Description>
@@ -35,15 +35,9 @@
     <Reference Include="$(MLPath)\Il2CppAssemblies\*.dll" Private="false" />
   </ItemGroup>
 
-  <!-- Deploy: mod DLL -> Mods, WinRT projection DLLs -> UserLibs. -->
+  <!-- Deploy: mod DLL -> Mods. (No support DLLs since 1.0.1.) -->
   <Target Name="DeployToGame" AfterTargets="Build" Condition="'$(CopyToGame)' == 'true'">
-    <ItemGroup>
-      <!-- Class libraries don't get these copied to bin; take them from the resolved Windows SDK projection. -->
-      <_WinRtLibs Include="@(ReferencePath)" Condition="'%(Filename)' == 'WinRT.Runtime' or '%(Filename)' == 'Microsoft.Windows.SDK.NET'" />
-    </ItemGroup>
-    <Error Condition="'@(_WinRtLibs)' == ''" Text="Could not locate WinRT.Runtime.dll / Microsoft.Windows.SDK.NET.dll to deploy." />
     <Copy SourceFiles="$(OutDir)$(AssemblyName).dll" DestinationFolder="$(GamePath)\Mods" SkipUnchangedFiles="false" />
-    <Copy SourceFiles="@(_WinRtLibs)" DestinationFolder="$(GamePath)\UserLibs" SkipUnchangedFiles="true" />
     <Message Importance="high" Text="SpotifyRadio deployed to $(GamePath)\Mods" />
   </Target>
 

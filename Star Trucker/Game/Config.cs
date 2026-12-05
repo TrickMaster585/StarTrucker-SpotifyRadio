@@ -67,7 +67,9 @@ internal static class Config
             description: "Stream = normal. Filter = alternative audio path that can't be starved by frame-rate drops; try it if the music stutters.");
 
         // --- extras ---
-        StationGenre = _cat.CreateEntry("StationGenre", "Live from your music app", description: "Genre shown in the radio station list.");
+        StationGenre = _cat.CreateEntry("StationGenre", "Live from Spotify", description: "Genre shown in the radio station list.");
+        // 1.0.0 shipped "Live from your music app" as the default; put untouched 1.0.0 settings back on the new default.
+        if (StationGenre.Value == "Live from your music app") StationGenre.Value = "Live from Spotify";
         LcdStationLabel = _cat.CreateEntry("LcdStationLabel", "",
             description: "Station name shown on the stereo's display. Empty = use StationName.");
 

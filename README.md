@@ -6,6 +6,8 @@ A [MelonLoader](https://github.com/LavaGang/MelonLoader) mod for **Star Trucker*
 
 **Nexus Mods page:** https://www.nexusmods.com/startrucker/mods/23
 
+**Current version:** 1.0.1 ([changelog](CHANGELOG.md))
+
 **Supports Spotify only for now** (the Spotify desktop app, Free or Premium).
 
 - Plays from the stereo in the cab, with the game's radio filter and in-cab sound, and follows the game's volume settings.
@@ -30,17 +32,17 @@ A [MelonLoader](https://github.com/LavaGang/MelonLoader) mod for **Star Trucker*
 
 1. Install MelonLoader on Star Trucker, start the game once, then close it.
 2. Download the release zip from [Nexus Mods](https://www.nexusmods.com/startrucker/mods/23) or this repo's [Releases](https://github.com/TrickMaster585/StarTrucker-SpotifyRadio/releases).
-3. Copy its `Mods` and `UserLibs` folders into the game folder (Steam: right-click Star Trucker > Manage > Browse local files). You should end up with:
+3. Copy its `Mods` folder into the game folder (Steam: right-click Star Trucker > Manage > Browse local files). You should end up with:
    ```
    Star Trucker\Mods\SpotifyRadio.dll
-   Star Trucker\UserLibs\WinRT.Runtime.dll
-   Star Trucker\UserLibs\Microsoft.Windows.SDK.NET.dll
    ```
 4. Start Spotify, then the game.
 
 Vortex works too: install the zip like any other mod (MelonLoader first).
 
-**Uninstall:** delete `Mods\SpotifyRadio.dll` (and the two `UserLibs` files if no other mod needs them).
+**Updating from 1.0.0:** replace `Mods\SpotifyRadio.dll`. 1.0.0 also put `WinRT.Runtime.dll` and `Microsoft.Windows.SDK.NET.dll` in `UserLibs`; 1.0.1 doesn't need them, so delete them unless another mod uses them.
+
+**Uninstall:** delete `Mods\SpotifyRadio.dll`.
 
 ## Controls
 
@@ -92,13 +94,13 @@ The project references MelonLoader and the game's generated Il2Cpp assemblies, w
      </PropertyGroup>
    </Project>
    ```
-3. `dotnet build -c Release` in `Star Trucker/`. The DLL is copied to the game's `Mods` folder, and the two WinRT support DLLs to `UserLibs`.
+3. `dotnet build -c Release` in `Star Trucker/`. The DLL is copied to the game's `Mods` folder.
 
 ## How it works (short)
 
 - `Audio/`: per-process loopback capture through WASAPI (`ActivateAudioInterfaceAsync` with process-loopback parameters), a jitter buffer and resampler, and the Volume Mixer ducking.
 - `Game/`: Harmony patches that add the station, play the captured audio through the HiFi's own AudioSource, write the song to the HiFi display, and keep the game's station selection and pause behaviour correct.
-- `Media/`: Windows media controls (song info, play/pause/next).
+- `Media/`: Windows media controls (song info, play/pause/next), called directly through Windows' own `combase.dll`, so no extra DLLs are needed.
 
 ## How it was made
 
