@@ -2,6 +2,10 @@
 
 A [MelonLoader](https://github.com/LavaGang/MelonLoader) mod for **Star Trucker** that adds a "Spotify" station to the truck's HiFi. Pick it and whatever the Spotify desktop app is playing comes out of the truck's radio, as if it were a real station.
 
+**Nexus Mods page:** https://www.nexusmods.com/startrucker/mods/23
+
+**Supports Spotify only for now** (the Spotify desktop app, Free or Premium).
+
 - Plays from the stereo in the cab, with the game's radio filter and in-cab sound, and follows the game's volume settings.
 - Song and artist scroll across the stereo's display.
 - No double audio: while the station is on, Spotify is turned down in the Windows Volume Mixer, and your volume is put back when you switch station or quit (even after a crash, on the next launch).
@@ -17,7 +21,7 @@ A [MelonLoader](https://github.com/LavaGang/MelonLoader) mod for **Star Trucker*
 ## Install
 
 1. Install MelonLoader on Star Trucker, start the game once, then close it.
-2. Download the release zip (Nexus Mods or this repo's Releases).
+2. Download the release zip from [Nexus Mods](https://www.nexusmods.com/startrucker/mods/23) or this repo's [Releases](https://github.com/TrickMaster585/StarTrucker-SpotifyRadio/releases).
 3. Copy its `Mods` and `UserLibs` folders into the game folder (Steam: right-click Star Trucker > Manage > Browse local files). You should end up with:
    ```
    Star Trucker\Mods\SpotifyRadio.dll
@@ -49,7 +53,7 @@ Previous song: use Spotify itself or your keyboard's media keys.
 | Setting | Default | What it does |
 |---|---|---|
 | `StationName` | `"Spotify"` | Name in the station list |
-| `CaptureApp` | `"Spotify"` | Music app to play through the radio (program name without .exe, e.g. `chrome`, `msedge`, `foobar2000`). A browser = all of that browser's sound. |
+| `CaptureApp` | `"Spotify"` | Which app is played through the radio. Leave on `"Spotify"`; other apps are untested. |
 | `PauseOnGamePause` | `true` | Pause menu pauses the music |
 | `PlaybackMode` | `"Stream"` | Try `"Filter"` if the music stutters |
 | `VerboseLog` | `false` | Detailed log for bug reports |
@@ -59,7 +63,7 @@ Previous song: use Spotify itself or your keyboard's media keys.
 - **No internet or network connections.** The mod has no networking code. The station's placeholder address (`http://127.0.0.1:1/...`) points at your own PC and is never opened: the mod blocks the game's stream player from playing it.
 - **No login.** It never talks to Spotify's servers or your account.
 - **No data collected or sent.** It only:
-  - captures the sound of the chosen app (Windows per-app audio capture), on your PC;
+  - captures Spotify's sound (the app set in `CaptureApp`) with Windows per-app audio capture, on your PC;
   - reads the song title/artist from Windows' media controls (the same info the Windows volume pop-up shows) and sends play/pause/next to the app through them;
   - turns that app's slider in the Windows Volume Mixer down and back up;
   - saves your settings in `MelonPreferences.cfg`, and one number (the app's volume) in `UserData\SpotifyRadio.restore-volume.txt` while the station plays, so it can be restored after a crash.
@@ -91,6 +95,8 @@ The project references MelonLoader and the game's generated Il2Cpp assemblies, w
 ## How it was made
 
 My design, built with help from AI (Claude), and tested in game over several rounds.
+
+Built in about 4 hours, from first idea to release.
 
 ## Legal
 
