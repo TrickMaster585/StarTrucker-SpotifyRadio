@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Offline checks for scripts\install: compiles the mod's non-game sources and checks them outside the game.
+       Read-only: changes no Volume Mixer level and sends no play / pause / skip. -->
+  <Import Project="..\..\Star Trucker\LocalPaths.props" Condition="Exists('..\..\Star Trucker\LocalPaths.props')" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PlatformTarget>x64</PlatformTarget>
+    <NoWarn>CA1416;NETSDK1138;CS8618</NoWarn>
+    <RootNamespace>OfflineChecks</RootNamespace>
+    <GamePath Condition="'$(GamePath)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Star Trucker</GamePath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\Star Trucker\Audio\*.cs" Link="mod\Audio\%(Filename).cs" />
+    <Compile Include="..\..\Star Trucker\Media\*.cs" Link="mod\Media\%(Filename).cs" />
+    <Compile Include="..\..\Star Trucker\Game\MusicApps.cs" Link="mod\Game\MusicApps.cs" />
+    <Compile Include="..\..\Star Trucker\Game\Config.cs" Link="mod\Game\Config.cs" />
+    <Compile Include="..\..\Star Trucker\Game\Log.cs" Link="mod\Game\Log.cs" />
+    <Reference Include="MelonLoader" HintPath="$(GamePath)\MelonLoader\net6\MelonLoader.dll" />
+  </ItemGroup>
+</Project>

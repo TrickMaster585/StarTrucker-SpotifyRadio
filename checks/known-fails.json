@@ -1,0 +1,12 @@
+{
+    "about": "Known in-game FAILs (STANDARDS 2). An 'open' one blocks a normal scripts\\install until a test run logs 'SELFTEST PASS <key>' (scripts\\install -DevRun, play, quit, scripts\\install -CheckLog) or the user OKs it (-AcceptKnownFail).",
+    "fails": [
+        {
+            "key": "handback-sound",
+            "rows": "40, 41",
+            "from": "v1.1.0 test, Dec 13 2026 07:33",
+            "status": "open",
+            "proof": "After our station had been on, TruckersFM / TruckStopRadio / Gold Rock played no sound; the old hand-back check said OK on 'buffering True, audio False' (a false pass)."
+        }
+    ]
+}
