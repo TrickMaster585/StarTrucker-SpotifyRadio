@@ -13,6 +13,12 @@
     <RootNamespace>OfflineChecks</RootNamespace>
     <GamePath Condition="'$(GamePath)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Star Trucker</GamePath>
   </PropertyGroup>
+  <!-- Like the mod (row 61): -c Test compiles the selftest code too (SELFTESTS) and checks everything;
+       -c Release compiles the mod's sources as the release build does and runs the checks of that code. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Test'">
+    <DefineConstants>$(DefineConstants);SELFTESTS</DefineConstants>
+    <Optimize>true</Optimize>
+  </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\..\Star Trucker\Audio\*.cs" Link="mod\Audio\%(Filename).cs" />
     <Compile Include="..\..\Star Trucker\Media\*.cs" Link="mod\Media\%(Filename).cs" />

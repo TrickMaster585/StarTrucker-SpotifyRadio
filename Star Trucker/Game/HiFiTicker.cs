@@ -16,7 +16,7 @@ namespace SpotifyRadio.Game;
 /// </summary>
 internal static class HiFiTicker
 {
-    private enum Phase { Station, Track }
+    private enum Phase { Station, Track, Note }
 
     private static HiFiDisplay? _display;
     private static string? _track;          // sanitized track text currently cycling
@@ -27,6 +27,11 @@ internal static class HiFiTicker
     private static float _nextOverwriteLog;
     private static bool _textWasEnabled;
     private static float _textAlpha = 1f;
+    private static int _noteSeen = int.MinValue; // SpotifyMedia.SkipNoteVersion last looked at
+#if SELFTESTS
+    /// <summary>The whole text the display showed a window of at the last render (SELFTEST radio-back-on: a scrolled window alone can't tell "PAUSED: song" from "song").</summary>
+    internal static string Scrolling { get; private set; } = "";
+#endif
 
     /// <summary>True while the mod owns this display (used by patches to block the game's writes).</summary>
     public static bool Owns(HiFiDisplay? d) =>
@@ -38,6 +43,7 @@ internal static class HiFiTicker
         _track = null;
         _lastWritten = null;
         _overwrites = 0;
+        _noteSeen = int.MinValue;
         if (_display == null)
         {
             Log.Warn("LCD: HiFi has no HiFiDisplay; song info can't be shown.");
@@ -50,6 +56,14 @@ internal static class HiFiTicker
                  $"{MaxChars(_display)} chars wide, scrollRate {_display.m_scrollRate}, state {_display.m_state}, " +
                  $"was showing '{tmp?.text}'");
         _display.Clear();
+        StartPhase(Phase.Station);
+    }
+
+    /// <summary>Show the station name again (after the music app changed while the station plays).</summary>
+    public static void ShowStation()
+    {
+        if (_display == null) return;
+        _track = null;
         StartPhase(Phase.Station);
     }
 
@@ -92,24 +106,44 @@ internal static class HiFiTicker
         {
             _track = track;
             Log.Debug($"LCD track text -> '{track}'");
-            StartPhase(Phase.Track);
+            if (_phase != Phase.Note) StartPhase(Phase.Track); // a note being read is not cut short
+        }
+
+        // The app can't skip (or ignored it): say so on the display for about 3 s.
+        int noteVersion = media.SkipNoteVersion;
+        if (_noteSeen == int.MinValue) _noteSeen = noteVersion;
+        else if (noteVersion != _noteSeen)
+        {
+            _noteSeen = noteVersion;
+            StartPhase(Phase.Note);
+#if SELFTESTS
+            SelfTest.OnNoSkipNote(d, SpotifyMedia.SkipNoteText);
+#endif
         }
 
         int width = MaxChars(d);
         string label = Sanitize(Config.LcdLabel);
         _phaseTime += Time.unscaledDeltaTime;
 
-        string visible;
-        if (_phase == Phase.Station)
+        string visible, whole;
+        if (_phase == Phase.Note)
         {
-            visible = Fit(label, width);
+            visible = Scroll(whole = SpotifyMedia.SkipNoteText, width, _phaseTime, ScrollRate(d), out bool noteDone);
+            if (noteDone) StartPhase(Phase.Track);
+        }
+        else if (_phase == Phase.Station)
+        {
+            visible = Fit(whole = label, width);
             if (_phaseTime >= Config.LcdStationSeconds.Value) StartPhase(Phase.Track);
         }
         else
         {
-            visible = Scroll(_track ?? "", width, _phaseTime, ScrollRate(d), out bool done);
+            visible = Scroll(whole = _track ?? "", width, _phaseTime, ScrollRate(d), out bool done);
             if (done) StartPhase(Phase.Station);
         }
+#if SELFTESTS
+        Scrolling = whole;
+#endif
 
         string current = tmp.text ?? "";
         if (_lastWritten != null && current != _lastWritten)
@@ -131,8 +165,8 @@ internal static class HiFiTicker
     {
         _phase = p;
         _phaseTime = 0;
-        Log.Debug(p == Phase.Station
-            ? $"LCD <- '{Sanitize(Config.LcdLabel)}'"
+        Log.Debug(p == Phase.Station ? $"LCD <- '{Sanitize(Config.LcdLabel)}'"
+            : p == Phase.Note ? $"LCD <- '{SpotifyMedia.SkipNoteText}' (the app can't skip)"
             : $"LCD <- '{_track}'");
     }
 
@@ -170,8 +204,8 @@ internal static class HiFiTicker
     {
         switch (engine.Status)
         {
-            case SpotifyAudioEngine.State.SpotifyNotRunning: return Config.AppProcessName + " NOT RUNNING";
-            case SpotifyAudioEngine.State.Error: return Config.AppProcessName + " CAPTURE ERROR";
+            case SpotifyAudioEngine.State.SpotifyNotRunning: return Config.AppName + " NOT RUNNING";
+            case SpotifyAudioEngine.State.Error: return Config.AppName + " CAPTURE ERROR";
         }
         if (!media.HasSession) return Config.LcdLabel;
         if (string.IsNullOrWhiteSpace(media.Title)) return media.IsPlaying ? Config.LcdLabel : "PAUSED";
@@ -181,7 +215,7 @@ internal static class HiFiTicker
     }
 
     /// <summary>The LCD font is basic: strip accents, drop anything non-ASCII, optionally upper-case.</summary>
-    private static string Sanitize(string s)
+    internal static string Sanitize(string s)
     {
         var sb = new StringBuilder(s.Length);
         foreach (char c in s.Normalize(NormalizationForm.FormD))

@@ -48,7 +48,7 @@ internal static class Patches
         {
             var station = __instance.Station;
             if (station == null || !SpotifyStation.IsUrl(station.Url)) return true;
-            Log.Debug("Blocked Crosstales RadioPlayer.Play for the Spotify station.");
+            Log.Debug("Blocked Crosstales RadioPlayer.Play for our station.");
             SpotifyRadioMod.I?.OnGameTriedToStream(station);
             return false;
         }
@@ -88,7 +88,7 @@ internal static class Patches
         private static bool Prefix(RadioStation __0, string __1)
         {
             if (__0 == null || !SpotifyStation.IsUrl(__0.Url)) return true;
-            Log.Debug("Swallowed AudioManager.OnRadioPlayerError for Spotify station: " + __1);
+            Log.Debug("Swallowed AudioManager.OnRadioPlayerError for our station: " + __1);
             return false;
         }
     }
@@ -98,8 +98,15 @@ internal static class Patches
     {
         private static bool Prefix(RadioStation __0, string __1)
         {
-            if (__0 == null || !SpotifyStation.IsUrl(__0.Url)) return true;
-            Log.Debug("Swallowed HiFi.OnRadioPlayerErrorInfo for Spotify station: " + __1);
+            if (__0 == null || !SpotifyStation.IsUrl(__0.Url))
+            {
+#if SELFTESTS
+                try { SelfTest.OnStreamError(__0, __1); } // a game stream failed: the sound check says so instead of blaming the hand-back
+                catch (Exception e) { Log.Debug("Sound check: reading the stream error failed: " + e.Message); }
+#endif
+                return true;
+            }
+            Log.Debug("Swallowed HiFi.OnRadioPlayerErrorInfo for our station: " + __1);
             return false;
         }
     }
@@ -113,6 +120,7 @@ internal static class Patches
         {
             if (__0 == null || SpotifyStation.IsUrl(__0.Url)) return;
             Log.Debug($"Game station audio started: '{__0.Name}' | speaker: {SpotifyPlayback.Describe(__instance.m_internetRadioPlayerAudioSource)}");
+            HandBack.OnGameAudioStarted(); // the hand-back worked: the station rescue stands down
         }
     }
 
@@ -125,8 +133,14 @@ internal static class Patches
     [HarmonyPatch(typeof(HiFi), nameof(HiFi.RefreshDisplay))]
     internal static class HiFi_RefreshDisplay
     {
-        // While Spotify plays, the LCD belongs to HiFiTicker.
-        private static bool Prefix() => !SpotifyPlayback.Active;
+        // While our station plays, the LCD belongs to HiFiTicker. This method also fades the stereo's power lights:
+        // that part still runs, the game's way (StereoCheck.Tick, row 32).
+        private static bool Prefix(HiFi __instance)
+        {
+            if (!SpotifyPlayback.Active) return true;
+            StereoCheck.Tick(__instance);
+            return false;
+        }
     }
 
     // ---------- LCD: while Spotify plays, HiFiTicker writes the text; the game's display code is paused ----------
@@ -154,7 +168,7 @@ internal static class Patches
         private static bool Prefix(HiFiDisplay __instance, HiFiDisplayAction __0)
         {
             bool owned = HiFiTicker.Owns(__instance);
-            Log.Debug($"Game queued LCD message '{__0?.message}'{(owned ? " (suppressed: Spotify owns the LCD)" : "")}");
+            Log.Debug($"Game queued LCD message '{__0?.message}'{(owned ? " (suppressed: our station owns the LCD)" : "")}");
             return !owned;
         }
     }
@@ -162,7 +176,11 @@ internal static class Patches
     [HarmonyPatch(typeof(HiFi), nameof(HiFi.OnPrefsChanged))]
     internal static class HiFi_OnPrefsChanged
     {
-        private static void Postfix(HiFi __instance) => SpotifyPlayback.RefreshMixerGroup(__instance);
+        private static void Postfix(HiFi __instance)
+        {
+            try { SpotifyPlayback.RefreshMixerGroup(__instance); }
+            catch (Exception e) { Log.WarnOnce("prefs-changed-speaker", "Applying our station's speaker settings after a settings change failed: " + e.Message); }
+        }
     }
 
     // ---------- buttons ----------
@@ -172,10 +190,13 @@ internal static class Patches
     {
         private static bool Prefix()
         {
+#if SELFTESTS
+            RadioBackOn.Stop("you used the stereo's second button");
+#endif
             var action = Config.HiFiSecondaryButton.Value;
-            Log.Debug($"HiFiToggleButton.OnSecondaryInteract (Spotify active: {SpotifyPlayback.Active}, mapped to {action})");
+            Log.Debug($"HiFiToggleButton.OnSecondaryInteract (our station active: {SpotifyPlayback.Active}, mapped to {action})");
             if (!SpotifyPlayback.Active || action == MediaAction.Game) return true;
-            SpotifyRadioMod.I?.DoMedia(action);
+            SpotifyRadioMod.I?.DoMedia(action, "you used the stereo's play / pause / skip button");
             return false;
         }
     }
@@ -186,10 +207,12 @@ internal static class Patches
         private static void Prefix(BaseRadioStationInstance __0)
         {
             StationGuard.MarkListPick();
+#if SELFTESTS
+            RadioBackOn.Stop("you picked a station in the radio list");
+#endif
             if (!SpotifyStation.Is(__0) || !SpotifyPlayback.Active) return;
-            var action = Config.ReselectStationInList.Value;
-            Log.Debug($"Spotify station re-selected in radio list -> {action}");
-            if (action is not (MediaAction.Game or MediaAction.None)) SpotifyRadioMod.I?.DoMedia(action);
+            // Its ReselectStationInList action, plus Play (picking the station always plays, row 69): SpotifyRadioMod.OnStationRepicked.
+            SpotifyRadioMod.I?.OnStationRepicked();
         }
     }
 
@@ -200,8 +223,11 @@ internal static class Patches
     {
         private static void Postfix(ToggleButton __instance)
         {
-            if (Log.Verbose && __instance.TryCast<HiFiToggleButton>() != null)
-                Log.Debug($"HiFiToggleButton.OnInteract (primary) -> activated={__instance.activated}");
+            if (!Log.Verbose || __instance.TryCast<HiFiToggleButton>() == null) return;
+            Log.Debug($"HiFiToggleButton.OnInteract (primary) -> activated={__instance.activated}");
+#if SELFTESTS
+            RadioBackOn.OnPowerButton(); // the player's press stops the Radio back-on check (its own presses don't)
+#endif
         }
     }
 
@@ -215,7 +241,21 @@ internal static class Patches
     internal static class HiFi_TurnOff { private static void Postfix() => Log.Debug("HiFi.TurnOff"); }
 
     [HarmonyPatch(typeof(HiFi), nameof(HiFi.ChangeStation))]
-    internal static class HiFi_ChangeStation { private static void Postfix() => Log.Debug("HiFi.ChangeStation"); }
+    internal static class HiFi_ChangeStation
+    {
+        // Before the HiFi decides "wait for the radio player to finish buffering": free the radio player from
+        // our never-started stream, or the game's next station never starts (HandBack, rows 40, 41).
+        private static void Prefix(HiFi __instance)
+        {
+            try { HandBack.BeforeChangeStation(__instance); }
+            catch (Exception e) { Log.Warn("Releasing the radio player before a station change failed: " + e.Message); }
+        }
+
+        private static void Postfix(HiFi __instance)
+        {
+            if (Log.Verbose) Log.Debug($"HiFi.ChangeStation{(__instance.isChangeStationQueued ? " (queued: the HiFi waits for the radio player to finish buffering)" : "")}");
+        }
+    }
 
     [HarmonyPatch(typeof(HiFi), nameof(HiFi.OpenRadioScreen))]
     internal static class HiFi_OpenRadioScreen { private static void Postfix() => Log.Debug("HiFi.OpenRadioScreen"); }
@@ -224,7 +264,16 @@ internal static class Patches
     internal static class HiFi_PlayCurrentRadioStation
     {
         private static void Prefix(HiFi __instance) => StationGuard.Observe("HiFi about to play its station", __instance, allowReplay: false);
-        private static void Postfix() => Log.Debug($"HiFi.PlayCurrentRadioStation (Spotify selected: {SpotifyStation.IsSelected()})");
+        private static void Postfix(HiFi __instance)
+        {
+            bool ours = SpotifyStation.IsSelected();
+            Log.Debug($"HiFi.PlayCurrentRadioStation (our station selected: {ours})");
+#if SELFTESTS
+            if (ours) return;
+            try { SelfTest.OnGameStationPlay(__instance); }
+            catch (Exception e) { Log.Warn("Sound check could not start: " + e.Message); }
+#endif
+        }
     }
 
     [HarmonyPatch(typeof(InternetRadioStationInstance), nameof(InternetRadioStationInstance.Play))]

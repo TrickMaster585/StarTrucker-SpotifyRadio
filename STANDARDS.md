@@ -36,3 +36,6 @@ Add a line whenever a retro finds a new one (with its tracker row).
    opens or on a timer, never every frame. (rows 35, 42)
 8. Debug output only with VerboseLog on; the normal log stays short and
    readable. (1.0.x)
+9. Test-only code (selftests and what only they use) is compiled only into
+   the test build (`#if SELFTESTS`); the release build players download
+   holds none of it, and scripts\install checks that. (rows 59, 61)

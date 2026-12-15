@@ -12,7 +12,6 @@ internal static class Wasapi
     public static readonly Guid IID_IAudioClient = new("1CB9AD4C-DBFA-4c32-B178-C2F568A703B2");
     public static readonly Guid IID_IAudioCaptureClient = new("C8ADBD64-E71E-48a0-A4DE-185C395CD317");
     public static readonly Guid IID_IAudioSessionManager2 = new("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F");
-    public static readonly Guid IID_IAudioMeterInformation = new("C02216F6-8C67-4B5B-9D00-D008E73E0064");
 
     public const uint AUDCLNT_STREAMFLAGS_LOOPBACK = 0x00020000;
     public const uint AUDCLNT_STREAMFLAGS_EVENTCALLBACK = 0x00040000;

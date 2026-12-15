@@ -29,10 +29,16 @@ internal static class StationGuard
     /// <summary>True only after you picked Spotify yourself (and until you pick something else).</summary>
     public static bool SpotifyChosen { get; private set; }
 
+    /// <summary>Internal name of our station (compared in code); logs show it with Shown().</summary>
+    private const string OurKey = "SPOTIFY";
+
+    /// <summary>The name to put in a log line: our station shows under its station name (e.g. "Brave"), not the internal key.</summary>
+    public static string Shown(string? name) => name == OurKey ? Config.EffectiveStationName : name ?? "?";
+
     public static string NameOf(BaseRadioStationInstance? s)
     {
         if (s == null) return "(none)";
-        if (SpotifyStation.Is(s)) return "SPOTIFY";
+        if (SpotifyStation.Is(s)) return OurKey;
         try { return s.metaData?.name ?? "?"; } catch { return "?"; }
     }
 
@@ -101,7 +107,7 @@ internal static class StationGuard
         }
 
         if (cur != null) _seenFirst = true;
-        if (to != _lastName) Log.Debug($"Station change: '{_lastName}' -> '{to}' ({how})");
+        if (to != _lastName) Log.Debug($"Station change: '{Shown(_lastName)}' -> '{Shown(to)}' ({how})");
         _lastPtr = p;
         _lastName = to;
         if (cur != null && !spotify) _lastNormal = new StationRef(p, UrlOf(cur), to);
@@ -136,10 +142,10 @@ internal static class StationGuard
                     (pre.Url == null && NameOf(cur) == pre.Name));
         if (!same)
         {
-            var target = pre.Name == "SPOTIFY" ? (SpotifyChosen ? SpotifyStation.Instance : null) : Find(pre, exactOnly: true);
+            var target = pre.Name == OurKey ? (SpotifyChosen ? SpotifyStation.Instance : null) : Find(pre, exactOnly: true);
             if (target != null)
             {
-                Log.Debug($"The game changed the station while rebuilding its list ('{pre.Name}' -> '{NameOf(cur)}'); keeping '{NameOf(target)}'.");
+                Log.Debug($"The game changed the station while rebuilding its list ('{Shown(pre.Name)}' -> '{Shown(NameOf(cur))}'); keeping '{Shown(NameOf(target))}'.");
                 _reverting = true;
                 try { SetSelectedQuietly(target); }
                 finally { _reverting = false; }
@@ -154,12 +160,12 @@ internal static class StationGuard
         var target = Find(_lastNormal);
         if (target == null)
         {
-            Log.Warn($"Station change: '{_lastName}' -> 'SPOTIFY' ({how}) was not picked by you, but there is no other station to go back to; leaving it.");
+            Log.Warn($"Station change: '{Shown(_lastName)}' -> our station '{Config.EffectiveStationName}' ({how}) was not picked by you, but there is no other station to go back to; leaving it.");
             SpotifyChosen = true;
             return false;
         }
 
-        Log.Debug($"Station change: '{_lastName}' -> 'SPOTIFY' ({how}) was NOT picked by you; reverting to '{NameOf(target)}'.");
+        Log.Debug($"Station change: '{Shown(_lastName)}' -> our station '{Config.EffectiveStationName}' ({how}) was NOT picked by you; reverting to '{Shown(NameOf(target))}'.");
         _reverting = true;
         try
         {
@@ -187,7 +193,7 @@ internal static class StationGuard
                 string? playing = rp?.Station?.Url;
                 if (rp != null && SpotifyStation.IsUrl(playing))
                 {
-                    Log.Debug($"Replaying '{_lastName}' on the HiFi (the radio player was on '{playing ?? "nothing"}').");
+                    Log.Debug($"Replaying '{Shown(_lastName)}' on the HiFi (the radio player was on '{playing ?? "nothing"}').");
                     hifi.PlayCurrentRadioStation();
                 }
             }

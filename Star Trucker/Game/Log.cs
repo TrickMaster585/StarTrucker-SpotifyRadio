@@ -26,4 +26,10 @@ internal static class Log
         if (_once.Add(key)) Info(msg);
         else Debug(msg);
     }
+
+    /// <summary>A warning only the first time this run (for a path that can run every frame); repeats are dropped.</summary>
+    public static void WarnOnce(string key, string msg)
+    {
+        if (_once.Add(key)) Warn(msg);
+    }
 }

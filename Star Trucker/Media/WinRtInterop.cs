@@ -11,6 +11,8 @@ namespace SpotifyRadio.Media;
 /// Interface IDs and vtable slots were read from Microsoft's own projection (Microsoft.Windows.SDK.NET)
 /// for Windows.Media.Control; IAsyncInfo / IAsyncOperation / IVectorView are fixed WinRT ABI layouts.
 /// Slots 0-5 of every WinRT interface are IUnknown (3) + IInspectable (3).
+/// PlaybackInfo / PlaybackControls slots (Info_PlaybackStatus 7, Info_Controls 6, Controls_IsNextEnabled 12,
+/// Controls_IsPreviousEnabled 13) were checked against Windows.Media.winmd: method order of the interface, first method = slot 6.
 /// </summary>
 internal static unsafe class WinRt
 {
@@ -37,7 +39,14 @@ internal static unsafe class WinRt
     public const int Props_Artist = 9;
     // IGlobalSystemMediaTransportControlsSessionPlaybackInfo
     public const int Info_PlaybackStatus = 7;
+    // GlobalSystemMediaTransportControlsSessionPlaybackStatus: Closed 0, Opened 1, Changing 2, Stopped 3, Playing 4, Paused 5
+    public const int PlaybackStatus_Stopped = 3;
     public const int PlaybackStatus_Playing = 4;
+    public const int PlaybackStatus_Paused = 5;
+    public const int Info_Controls = 6;
+    // IGlobalSystemMediaTransportControlsSessionPlaybackControls (what the app offers right now)
+    public const int Controls_IsNextEnabled = 12;
+    public const int Controls_IsPreviousEnabled = 13;
     // IAsyncInfo
     private const int AsyncInfo_Status = 7;
     private const int AsyncInfo_Cancel = 9;
@@ -70,6 +79,27 @@ internal static unsafe class WinRt
         int hr = ((delegate* unmanaged[Stdcall]<IntPtr, int*, int>)Slot(obj, slot))(obj, &r);
         result = r;
         return hr;
+    }
+
+    /// <summary>A WinRT boolean getter (one byte).</summary>
+    public static int GetBool(IntPtr obj, int slot, out bool result)
+    {
+        byte b = 0;
+        int hr = ((delegate* unmanaged[Stdcall]<IntPtr, byte*, int>)Slot(obj, slot))(obj, &b);
+        result = b != 0;
+        return hr;
+    }
+
+    private static readonly Guid IID_IUnknown = new("00000000-0000-0000-C000-000000000046");
+
+    /// <summary>The object's identity: its IUnknown pointer. Interface pointers of the same object give the same value (valid while one is held).</summary>
+    public static IntPtr Identity(IntPtr obj)
+    {
+        if (obj == IntPtr.Zero) return IntPtr.Zero;
+        var iid = IID_IUnknown;
+        if (Marshal.QueryInterface(obj, ref iid, out var unk) < 0) return IntPtr.Zero;
+        Marshal.Release(unk);
+        return unk;
     }
 
     public static int GetAt(IntPtr vector, uint index, out IntPtr item)

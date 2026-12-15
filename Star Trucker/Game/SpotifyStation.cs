@@ -1,5 +1,4 @@
 using Il2Cpp;
-using Il2CppInterop.Runtime;
 
 namespace SpotifyRadio.Game;
 
@@ -25,9 +24,9 @@ internal static class SpotifyStation
                 s.url = Url;
                 var meta = new BaseRadioStationMetaData
                 {
-                    name = Config.StationName.Value,
+                    name = Config.EffectiveStationName,
                     hifiDisplayName = Config.LcdLabel,
-                    genre = Config.StationGenre.Value,
+                    genre = Config.EffectiveGenre,
                     bitrate = 320,
                 };
                 s._metaData_k__BackingField = meta;
@@ -35,6 +34,17 @@ internal static class SpotifyStation
             }
             return _station;
         }
+    }
+
+    /// <summary>Puts the current name / genre on the station (after the music app changed in game).</summary>
+    public static void RefreshNames()
+    {
+        if (_station == null || _station.WasCollected) return;
+        var meta = _station._metaData_k__BackingField;
+        if (meta == null) return;
+        meta.name = Config.EffectiveStationName;
+        meta.hifiDisplayName = Config.LcdLabel;
+        meta.genre = Config.EffectiveGenre;
     }
 
     public static bool Is(BaseRadioStationInstance? s) =>
@@ -57,7 +67,7 @@ internal static class SpotifyStation
         if (list == null) return false;
         if (Contains(list)) return false;
         list.Add(Instance);
-        Log.InfoOnce("station-added", $"Added '{Config.StationName.Value}' station to the HiFi station list.");
+        Log.InfoOnce("station-added", $"Added '{Config.EffectiveStationName}' station to the HiFi station list.");
         return true;
     }
 

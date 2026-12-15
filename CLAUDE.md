@@ -31,9 +31,10 @@ b. Split the work into small groups. Give each group to its own sub-agent
    worktrees. One commit per group, unless the user said not to commit:
    then groups run one after another in this worktree and the diff is the
    record.
-c. After each group: `scripts\install -DryRun` (build with 0 warnings,
-   version check, offline checks; the game folder is not touched). A
-   group is done only when that passes.
+c. After each group: `scripts\install -DryRun` (builds both builds with 0
+   warnings: the release build players download, with no test code, and
+   the test build with every SELFTEST; version check, offline checks; the
+   game folder is not touched). A group is done only when that passes.
 d. REVIEW PASS: a fresh sub-agent that did NOT write the code.
    - Spec review: for every tracker row in the build, did we build exactly
      what it says? Anything over scope, under scope or missing?
@@ -46,7 +47,10 @@ e. Build report (below), then `scripts\install` so the user can test.
    A known in-game FAIL from the last test (checks\known-fails.json)
    blocks a normal install until a test run shows it PASS
    (`scripts\install -DevRun`, play, quit, then `scripts\install -CheckLog`)
-   or the user OKs shipping it (`-AcceptKnownFail "key"`).
+   or the user OKs shipping it (`-AcceptKnownFail "key"`). `scripts\install`
+   and `-DevRun` install the test build. Before publishing, the release
+   build gets a quick in-game check (`scripts\install -Release`): it is not
+   the exact file tested.
 f. Write the build report AND the in-game test list into the tracker
    (new rows below the last row of the tab), never only in the terminal.
    Then tell the user it's ready.
@@ -87,8 +91,10 @@ speaker, the text on the stereo display), never only our own variables.
 
 ## Effort
 
-Medium for normal work. High only for verifying your own work, hard
-debugging and game research.
+Sub-agent effort = what the task needs. MEDIUM by default. HIGH only for
+hard work: debugging a repeat FAIL, reading unknown game code, the review
+pass, and save / money / one-way-door changes. NEVER low. List the effort
+used for each helper in the build report. (More Upgrades row 513)
 
 ## After the user's test
 
